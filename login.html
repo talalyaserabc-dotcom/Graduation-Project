@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LungAI — تسجيل الدخول</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tw-config.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <!-- Language toggle -->
+  <div class="fixed top-4 end-4 z-10">
+    <button type="button"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-transparent border border-white/10 text-slate-400 text-xs font-medium cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:text-indigo-400"
+      id="login-lang-btn">
+      <i class="ph-bold ph-translate text-sm"></i>
+      <span id="login-lang-label">English</span>
+    </button>
+  </div>
+
+  <!-- Login wrapper -->
+  <div class="min-h-screen flex items-center justify-center p-6 relative z-[1]">
+    <div
+      class="w-full max-w-[420px] bg-[rgba(10,18,34,0.85)] backdrop-blur-2xl border border-white/[0.06] rounded-2xl p-8 sm:p-10 shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.02)] transition-all duration-300 hover:border-indigo-500/15 hover:shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_60px_-12px_rgba(99,102,241,0.28)]">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-3.5 mb-8">
+        <div
+          class="w-[52px] h-[52px] rounded-[14px] bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-[0_8px_24px_rgba(99,102,241,0.28)] shrink-0">
+          <i class="ph-bold ph-stethoscope text-[26px] text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-[1.65rem] font-extrabold text-slate-100 tracking-tight leading-tight">
+            Lung<span class="text-indigo-400">AI</span>
+          </h1>
+          <p class="text-[0.8rem] text-slate-400 mt-0.5" data-i18n="login_subtitle">نظام تشخيص أمراض الرئة بالذكاء
+            الاصطناعي</p>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form id="login-form" class="space-y-5">
+        <!-- Username -->
+        <div>
+          <label for="username" class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wide"
+            data-i18n="login_username">اسم المستخدم</label>
+          <div class="relative group">
+            <input type="text" id="username" name="username" autocomplete="username"
+              data-i18n-placeholder="login_placeholder_user" required
+              class="peer w-full py-3.5 px-4 pe-11 bg-dark-750 border border-white/[0.06] rounded-xl text-slate-100 text-[0.95rem] placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all duration-200" />
+            <i
+              class="ph-bold ph-user absolute top-1/2 -translate-y-1/2 end-3.5 text-lg text-slate-600 pointer-events-none transition-colors duration-200 peer-focus:text-indigo-400"></i>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div>
+          <label for="password" class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wide"
+            data-i18n="login_password">كلمة المرور</label>
+          <div class="relative group">
+            <input type="password" id="password" name="password" autocomplete="current-password"
+              data-i18n-placeholder="login_placeholder_pass" required
+              class="peer w-full py-3.5 px-4 pe-11 bg-dark-750 border border-white/[0.06] rounded-xl text-slate-100 text-[0.95rem] placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all duration-200" />
+            <i
+              class="ph-bold ph-lock absolute top-1/2 -translate-y-1/2 end-3.5 text-lg text-slate-600 pointer-events-none transition-colors duration-200 peer-focus:text-indigo-400"></i>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-2">
+          <button type="submit" id="btn-login"
+            class="w-full py-3.5 px-5 text-base font-semibold rounded-xl border-none bg-gradient-to-br from-indigo-500 to-indigo-700 text-white cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(99,102,241,0.28)] active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2">
+            <span class="btn-text" data-i18n="login_btn">دخول</span>
+            <span class="btn-loading hidden"><span class="spinner"
+                style="width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite"></span>
+              <span data-i18n="login_loading"></span></span>
+          </button>
+        </div>
+
+        <!-- Error -->
+        <p id="login-err"
+          class="login-err mt-4 px-3.5 py-2.5 text-sm text-red-400 bg-red-500/10 border border-red-500/25 rounded-[10px] hidden items-center gap-2">
+          <i class="ph-bold ph-warning-circle shrink-0"></i>
+          <span id="login-err-text"></span>
+        </p>
+      </form>
+
+      <!-- Demo accounts -->
+      <div class="mt-6 pt-6 border-t border-white/[0.06]">
+        <div class="text-[0.7rem] font-semibold text-slate-500 uppercase tracking-widest mb-2.5"
+          data-i18n="login_demo_title">حسابات تجريبية (انقر لملء الحقول)</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button"
+            class="login-demo-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 bg-dark-750 border border-white/[0.06] rounded-lg cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-500/[0.08]"
+            data-user="admin" data-pass="admin123">
+            <code class="text-indigo-400 font-semibold text-[0.8rem]">admin</code> / admin123
+            <span class="text-slate-600">—</span>
+            <span data-i18n="login_demo_admin">مدير</span>
+          </button>
+          <button type="button"
+            class="login-demo-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 bg-dark-750 border border-white/[0.06] rounded-lg cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-500/[0.08]"
+            data-user="doctor" data-pass="doctor123">
+            <code class="text-indigo-400 font-semibold text-[0.8rem]">doctor</code> / doctor123
+            <span class="text-slate-600">—</span>
+            <span data-i18n="login_demo_doctor">طبيب</span>
+          </button>
+          <button type="button"
+            class="login-demo-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 bg-dark-750 border border-white/[0.06] rounded-lg cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-500/[0.08]"
+            data-user="user" data-pass="user123">
+            <code class="text-indigo-400 font-semibold text-[0.8rem]">user</code> / user123
+            <span class="text-slate-600">—</span>
+            <span data-i18n="login_demo_user">مستخدم</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script>
+    (function () {
+      var API_BASE = (function () {
+        var pre = typeof window.API_BASE === 'string' ? window.API_BASE.trim() : '';
+        if (pre) return pre.replace(/\/$/, '');
+        var o = window.location.origin;
+        if (o && o !== 'null' && (window.location.protocol === 'http:' || window.location.protocol === 'https:'))
+          return o;
+        return 'http://localhost:5000';
+      })();
+      var form = document.getElementById('login-form');
+      var errEl = document.getElementById('login-err');
+      var errText = document.getElementById('login-err-text');
+      var btn = document.getElementById('btn-login');
+      var btnText = btn.querySelector('.btn-text');
+      var btnLoading = btn.querySelector('.btn-loading');
+      var langBtn = document.getElementById('login-lang-btn');
+      var langLabel = document.getElementById('login-lang-label');
+
+      function showErr(msg) {
+        errText.textContent = msg || '';
+        errEl.classList.toggle('visible', !!msg);
+        if (msg) { errEl.style.display = 'flex'; } else { errEl.style.display = 'none'; }
+      }
+
+      function setLoading(loading) {
+        btn.disabled = loading;
+        btnText.classList.toggle('hidden', loading);
+        btnLoading.classList.toggle('hidden', !loading);
+      }
+
+      function updateLangLabel() {
+        if (typeof getLang === 'function') {
+          langLabel.textContent = getLang() === 'ar' ? 'English' : 'العربية';
+          if (typeof t === 'function') document.title = t('login_title') + ' — LungAI';
+        }
+      }
+
+      if (langBtn) {
+        langBtn.addEventListener('click', function () {
+          if (typeof toggleLang === 'function') toggleLang();
+          updateLangLabel();
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        updateLangLabel();
+      });
+
+      document.querySelectorAll('.login-demo-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var u = pill.getAttribute('data-user');
+          var p = pill.getAttribute('data-pass');
+          if (u && p) {
+            document.getElementById('username').value = u;
+            document.getElementById('password').value = p;
+            showErr('');
+          }
+        });
+      });
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        showErr('');
+        var username = (document.getElementById('username').value || '').trim();
+        var password = document.getElementById('password').value || '';
+        if (!username || !password) {
+          showErr(typeof t === 'function' ? t('login_err_empty') : 'أدخل اسم المستخدم وكلمة المرور');
+          return;
+        }
+        setLoading(true);
+        try {
+          var res = await fetch(API_BASE + '/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, password: password }),
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            showErr(data.error || (typeof t === 'function' ? t('login_err_failed') : 'فشل تسجيل الدخول'));
+            setLoading(false);
+            return;
+          }
+          localStorage.setItem('lungai_token', data.token || '');
+          localStorage.setItem('lungai_user', JSON.stringify(data.user || {}));
+          var params = new URLSearchParams(window.location.search);
+          var redirect = params.get('redirect') || 'index.html';
+          window.location.href = redirect.startsWith('http') ? 'index.html' : redirect;
+        } catch (err) {
+          showErr(typeof t === 'function' ? t('login_err_network') : 'خطأ في الاتصال بالخادم.');
+          setLoading(false);
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>

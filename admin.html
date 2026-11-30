@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LungAI — لوحة الإدارة والتحليلات</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tw-config.js"></script>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <div class="logo-mark">
+                <i class="ph-bold ph-stethoscope"></i>
+            </div>
+            <div>
+                <div class="brand-name">Lung<span style="color:#818cf8">AI</span></div>
+                <div class="brand-sub">Chest X-Ray Classifier</div>
+            </div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="ph-bold ph-scan"></i><span class="nav-text" data-i18n="nav_analyze">تشخيص</span></a></li>
+            <li><a href="dashboard.html"><i class="ph-bold ph-squares-four"></i><span class="nav-text" data-i18n="nav_dashboard">لوحة التحكم</span></a></li>
+            <li><a href="batch.html"><i class="ph-bold ph-stack"></i><span class="nav-text" data-i18n="nav_batch">تحليل دفعات</span></a></li>
+            <li><a href="admin.html" class="active"><i class="ph-bold ph-chart-line"></i><span class="nav-text" data-i18n="nav_admin">لوحة الإدارة</span></a></li>
+        </ul>
+        <div class="navbar-actions">
+            <div id="navbar-auth-placeholder"></div>
+            <button class="theme-btn" id="theme-toggle" title="تبديل الوضع">
+                <i class="ph-bold ph-sun" id="theme-icon"></i>
+            </button>
+            <button class="lang-btn" onclick="toggleLang()">
+                <i class="ph-bold ph-translate"></i>
+                <span data-i18n="lang_toggle">English</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="page-container">
+        <div class="page-header">
+            <p class="section-label" data-i18n="admin_section">RBAC — نظام التحكم بالصلاحيات</p>
+            <h1 class="page-title" data-i18n="admin_title">لوحة الإدارة والتحليلات</h1>
+            <p class="page-subtitle" data-i18n="admin_subtitle">إحصائيات المستخدمين وسجل النشاط (Activity &amp; Audit Logs)</p>
+        </div>
+
+        <div class="stats-grid" id="admin-stats-grid">
+            <div class="card stat-card accent">
+                <div class="stat-icon accent"><i class="ph-bold ph-users-three"></i></div>
+                <div class="card-title" data-i18n="admin_total_users">إجمالي المستخدمين</div>
+                <div class="card-value" id="stat-total-users">—</div>
+            </div>
+            <div class="card stat-card success">
+                <div class="stat-icon success"><i class="ph-bold ph-user-circle"></i></div>
+                <div class="card-title" data-i18n="admin_doctors">الأطباء</div>
+                <div class="card-value" id="stat-doctors">—</div>
+            </div>
+            <div class="card stat-card warning">
+                <div class="stat-icon warning"><i class="ph-bold ph-user"></i></div>
+                <div class="card-title" data-i18n="admin_users">المستخدمون</div>
+                <div class="card-value" id="stat-users">—</div>
+            </div>
+            <div class="card stat-card danger">
+                <div class="stat-icon danger"><i class="ph-bold ph-activity"></i></div>
+                <div class="card-title" data-i18n="admin_total_actions">إجمالي الأنشطة</div>
+                <div class="card-value" id="stat-total-actions">—</div>
+            </div>
+            <div class="card stat-card accent">
+                <div class="stat-icon accent"><i class="ph-bold ph-clock-counter-clockwise"></i></div>
+                <div class="card-title" data-i18n="admin_recent_actions">أنشطة آخر 24 ساعة</div>
+                <div class="card-value" id="stat-recent-actions">—</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title mb-4" data-i18n="admin_audit_title">سجل النشاط — Audit Logs</div>
+            <div class="filter-bar flex-wrap gap-2 mb-4">
+                <select id="filter-role">
+                    <option value="" data-i18n="admin_all_roles">كل الأدوار</option>
+                    <option value="admin">Admin</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="user">User</option>
+                </select>
+                <select id="filter-action">
+                    <option value="" data-i18n="admin_all_actions">كل الإجراءات</option>
+                    <option value="login" data-i18n="action_login">تسجيل دخول</option>
+                    <option value="view_analyze" data-i18n="action_view_analyze">عرض التشخيص</option>
+                    <option value="view_dashboard" data-i18n="action_view_dashboard">عرض لوحة التحكم</option>
+                    <option value="view_batch" data-i18n="action_view_batch">عرض التحليل الجماعي</option>
+                    <option value="predict" data-i18n="action_predict">تشخيص صورة</option>
+                    <option value="batch" data-i18n="action_batch">تحليل دفعة</option>
+                    <option value="report" data-i18n="action_report">تقرير طبي</option>
+                    <option value="chat" data-i18n="action_chat">محادثة DataGPT</option>
+                </select>
+                <input type="text" id="filter-username" placeholder="اسم المستخدم" data-i18n-placeholder="admin_username" class="max-w-[140px]" />
+                <input type="date" id="filter-date-from" title="من تاريخ" />
+                <input type="date" id="filter-date-to" title="إلى تاريخ" />
+                <button type="button" class="btn btn-primary" id="btn-apply-filters" data-i18n="admin_apply">تطبيق</button>
+                <button type="button" class="btn btn-ghost" id="btn-reset-filters" data-i18n="admin_reset">إعادة تعيين</button>
+                <button type="button" class="btn btn-danger" id="btn-clear-logs" data-i18n="admin_clear_logs"><i class="ph-bold ph-trash"></i> مسح السجلات</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="admin_th_time">الوقت</th>
+                            <th data-i18n="admin_th_user">المستخدم</th>
+                            <th data-i18n="admin_th_role">الدور</th>
+                            <th data-i18n="admin_th_action">نوع الإجراء</th>
+                            <th data-i18n="admin_th_details">تفاصيل</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-tbody">
+                        <tr><td colspan="5"><div class="empty-state"><i class="ph-bold ph-list"></i><p data-i18n="admin_loading">جاري التحميل…</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title mb-4" data-i18n="admin_users_title">المستخدمون — إدارة الصلاحيات</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th data-i18n="admin_th_user">اسم المستخدم</th>
+                            <th data-i18n="admin_th_role">الدور</th>
+                            <th data-i18n="admin_th_created">تاريخ الإنشاء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-tbody">
+                        <tr><td colspan="4"><div class="empty-state"><i class="ph-bold ph-users-three"></i><p data-i18n="admin_loading">جاري التحميل…</p></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/admin.js"></script>
+    <script>
+        (function () {
+            const s = localStorage.getItem('lungai_theme');
+            if (s === 'light') document.documentElement.classList.add('light');
+
+            if (!window.LungAI || !window.LungAI.requireAuth || !window.LungAI.requireAuth()) {
+                return;
+            }
+            const u = window.LungAI.getUser();
+            if (!u || u.role !== 'admin') {
+                window.location.href = 'index.html';
+                return;
+            }
+            window.LungAI.renderNavbarAuth();
+            document.getElementById('theme-toggle').addEventListener('click', function () {
+                const light = document.documentElement.classList.toggle('light');
+                localStorage.setItem('lungai_theme', light ? 'light' : 'dark');
+                const icon = document.getElementById('theme-icon');
+                if (icon) icon.className = 'ph-bold ' + (light ? 'ph-moon' : 'ph-sun');
+            });
+        })();
+    </script>
+</body>
+
+</html>

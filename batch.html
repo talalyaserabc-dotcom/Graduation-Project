@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LungAI Batch</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tw-config.js"></script>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <div class="logo-mark">
+                <i class="ph-bold ph-stethoscope"></i>
+            </div>
+            <div>
+                <div class="brand-name">Lung<span style="color:#818cf8">AI</span></div>
+                <div class="brand-sub">Chest X-Ray Classifier</div>
+            </div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="ph-bold ph-scan"></i><span class="nav-text"
+                        data-i18n="nav_analyze">تشخيص</span></a></li>
+            <li><a href="dashboard.html"><i class="ph-bold ph-squares-four"></i><span class="nav-text"
+                        data-i18n="nav_dashboard">لوحة التحكم</span></a></li>
+            <li><a href="batch.html" class="active"><i class="ph-bold ph-stack"></i><span class="nav-text"
+                        data-i18n="nav_batch">تحليل دفعات</span></a></li>
+        </ul>
+        <div class="navbar-actions">
+            <div id="navbar-auth-placeholder"></div>
+            <button class="theme-btn" id="theme-toggle" title="تبديل الوضع">
+                <i class="ph-bold ph-sun" id="theme-icon"></i>
+            </button>
+            <button class="lang-btn" onclick="toggleLang()">
+                <i class="ph-bold ph-translate"></i>
+                <span data-i18n="lang_toggle">العربية</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="page-container">
+        <div class="page-header">
+            <p class="section-label" data-i18n="batch_section">التحليل الجماعي</p>
+            <h1 class="page-title" data-i18n="batch_title">تحليل دفعة صور</h1>
+            <p class="page-subtitle" data-i18n="batch_subtitle">ارفع عدة صور أشعة أو ملف ZIP لتحليلها دفعة واحدة</p>
+        </div>
+
+        <div id="batch-error" class="alert alert-danger hidden" style="margin-bottom:1rem">
+            <i data-lucide="circle-alert"></i><span></span>
+        </div>
+
+        <div class="upload-zone mb-6" id="batch-drop-zone">
+            <div class="upload-icon-box"><i data-lucide="folder-open"></i></div>
+            <h3 data-i18n="upload_zip">ارفع صور متعددة أو ملف ZIP</h3>
+            <p data-i18n="upload_zip_sub">اسحب وأفلت الملفات — PNG, JPG أو ملف ZIP</p>
+            <span class="upload-filetypes">PNG · JPG · JPEG · ZIP</span>
+            <input type="file" id="batch-file-input" accept="image/*,.zip" multiple style="display:none" />
+        </div>
+
+        <p id="file-count" class="hidden text-muted text-sm text-center mb-4"></p>
+
+        <div class="text-center mb-6">
+            <button id="start-batch-btn" class="btn btn-primary btn-lg" disabled>
+                <i data-lucide="play-circle"></i>
+                <span data-i18n="btn_batch">بدء التحليل الجماعي</span>
+            </button>
+        </div>
+
+        <div id="progress-wrap" class="progress-wrap hidden">
+            <div class="progress-label">
+                <span id="progress-text" data-i18n="progress_label">جاري التحليل</span>
+                <span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- Summary cards -->
+        <section id="summary-section" class="hidden fade-in" style="margin-bottom:1.5rem">
+            <div class="card-title" style="margin-bottom:1rem" data-i18n="summary_title">ملخص النتائج</div>
+            <div id="summary-content"></div>
+            <div style="text-align:center;margin-top:1rem">
+                <button id="batch-pdf-btn" class="btn btn-outline">
+                    <i data-lucide="file-down"></i>
+                    <span data-i18n="batch_pdf">تحميل تقرير PDF الشامل</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ── Post-batch actions (shown after analysis) ─────────── -->
+        <div id="post-batch-bar" class="hidden fade-in flex items-center justify-between flex-wrap gap-2.5 p-4 mb-5 rounded-2xl border border-indigo-500/[0.35]" style="background:var(--bg-card)">
+            <span style="font-size:13px;color:var(--text-secondary)">
+                <strong id="saved-count" style="color:var(--text-primary)"></strong>
+                &nbsp;<span data-i18n="batch_saved_in_history">تم حفظها في السجل</span>
+            </span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="dashboard.html" class="btn btn-primary" style="padding:7px 16px;font-size:12px">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span data-i18n="batch_view_dashboard">عرض الداشبورد</span>
+                </a>
+                <button class="btn btn-ghost" style="padding:7px 16px;font-size:12px" onclick="clearBatchHistory()">
+                    <i data-lucide="trash-2"></i>
+                    <span data-i18n="batch_clear_history">مسح السجل</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Image Gallery ──────────────────────────────────────── -->
+        <div id="batch-gallery" class="batch-gallery hidden fade-in"></div>
+
+
+        <!-- ── Results Table ─────────────────────────────────────── -->
+        <section id="batch-results" class="hidden fade-in">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:0.75rem;font-weight:500" data-i18n="batch_results_details">تفاصيل النتائج
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th data-i18n="col_file">الملف</th>
+                            <th data-i18n="col_class">التشخيص</th>
+                            <th data-i18n="col_conf">الثقة</th>
+                            <th data-i18n="batch_scores">Scores</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batch-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="alert alert-info" style="margin-top:1.5rem">
+            <i data-lucide="info"></i>
+            <div>
+                <strong data-i18n="tip_label">نصيحة:</strong>
+                <span data-i18n="tip_msg">يمكنك ضغط الصور في ملف ZIP لرفعها دفعة واحدة. لا يوجد حد أقصى لحجم الملف.</span>
+            </div>
+        </div>
+
+        <p class="disclaimer" data-i18n="disclaimer">هذا النظام للدعم فقط وليس بديلاً عن الطبيب المختص.</p>
+    </main>
+
+    <!-- Floating page help -->
+    <button class="page-help-fab" type="button" data-help-page="batch" aria-label="Page help">
+        <span>!</span>
+    </button>
+    <div id="page-help-tip" class="page-help-fab-tip" data-i18n="help_tip">
+        اضغط على علامة التعجب لقراءة شرح الصفحة.
+    </div>
+
+    <div id="page-help-modal" class="modal-overlay hidden">
+        <div class="modal-box" style="max-width:460px">
+            <div class="modal-header">
+                <div>
+                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.4px;color:var(--text-secondary)" data-i18n="page_help_label">
+                        شرح الصفحة
+                    </div>
+                    <div id="page-help-title" style="font-size:16px;font-weight:800;color:var(--text-primary);margin-top:4px"></div>
+                </div>
+                <button class="btn btn-ghost" style="padding:6px 10px" onclick="closePageHelp()">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="page-help-body" style="font-size:13px;color:var(--text-secondary);line-height:1.9"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Batch Image Detail Modal ──────────────────────────────── -->
+    <div id="batch-detail-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBatchModal()">
+        <div class="modal-box" style="max-width:520px">
+            <div class="modal-header">
+                <div style="flex:1;min-width:0">
+                    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;
+                                color:var(--text-secondary);margin-bottom:4px" data-i18n="batch_image_details">تفاصيل الصورة</div>
+                    <div id="batch-modal-filename" style="font-size:14px;font-weight:700;color:var(--text-primary);
+                                                          word-break:break-all"></div>
+                </div>
+                <button class="btn btn-ghost" style="padding:6px 10px;flex-shrink:0" onclick="closeBatchModal()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Images: thumbnail + Grad-CAM side by side -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem">
+                    <div>
+                        <div style="font-size:10px;color:var(--text-secondary);margin-bottom:4px;text-align:center" data-i18n="original_label">
+                            الأشعة الأصلية</div>
+                        <img id="batch-modal-img" alt="X-Ray" style="width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;
+                                    border:1px solid var(--border);background:#000;display:none" />
+                    </div>
+                    <div id="batch-gradcam-wrap" style="display:none">
+                        <div style="font-size:10px;color:var(--text-secondary);margin-bottom:4px;text-align:center">
+                            Grad-CAM</div>
+                        <div id="batch-gradcam-loading" style="display:none;aspect-ratio:1;align-items:center;
+                                                                justify-content:center;background:var(--bg-input);
+                                                                border-radius:8px;border:1px solid var(--border)">
+                            <span class="spinner" style="width:22px;height:22px"></span>
+                        </div>
+                        <img id="batch-gradcam-img" alt="Grad-CAM" style="width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;
+                                    border:1px solid var(--border);background:#000;display:none" />
+                    </div>
+                </div>
+
+                <!-- Top result row -->
+                <div style="display:flex;align-items:center;justify-content:space-between;
+                            padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:1rem">
+                    <div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px" data-i18n="top_prediction">التشخيص</div>
+                        <div id="batch-modal-badge"></div>
+                    </div>
+                    <div style="text-align:end">
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px" data-i18n="col_conf">الثقة</div>
+                        <div id="batch-modal-conf" style="font-size:26px;font-weight:800;letter-spacing:-1px"></div>
+                    </div>
+                </div>
+
+                <!-- Confidence bars -->
+                <div class="confidence-list" id="batch-modal-bars" style="margin-bottom:1rem"></div>
+
+                <div id="batch-modal-warn" class="alert alert-warning hidden" style="margin-top:0;margin-bottom:.75rem">
+                    <i data-lucide="triangle-alert"></i>
+                    <span data-i18n="low_confidence_msg">الموديل غير متأكد. يُرجى مراجعة الطبيب.</span>
+                </div>
+                <div id="batch-modal-error" class="alert alert-danger hidden" style="margin-top:0"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Local scripts only -->
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/page-help.js"></script>
+    <script>
+        if (window.LungAI && window.LungAI.requireAuth && window.LungAI.requireAuth()) {
+            var u = window.LungAI.getUser();
+            if (u && u.role === 'user') {
+                window.location.href = 'index.html';
+            } else {
+                window.LungAI.renderNavbarAuth();
+                window.LungAI.logPageAction('view_batch');
+            }
+        }
+    </script>
+    <script src="js/batch.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        (function () { const s = localStorage.getItem('lungai_theme'); if (s === 'light') document.documentElement.classList.add('light'); })();
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('theme-toggle'), icon = document.getElementById('theme-icon');
+            if (!btn) return;
+            if (document.documentElement.classList.contains('light') && icon) icon.className = 'ph-bold ph-moon';
+            btn.addEventListener('click', () => {
+                const light = document.documentElement.classList.toggle('light');
+                localStorage.setItem('lungai_theme', light ? 'light' : 'dark');
+                if (icon) icon.className = 'ph-bold ' + (light ? 'ph-moon' : 'ph-sun');
+            });
+            document.querySelectorAll('a[href]').forEach(a => {
+                const h = a.getAttribute('href');
+                if (h && !h.startsWith('#') && !h.startsWith('http')) {
+                    a.addEventListener('click', e => { e.preventDefault(); document.body.classList.add('page-exit'); setTimeout(() => location.href = h, 200); });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

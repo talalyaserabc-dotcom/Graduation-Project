@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LungAI Analyze</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <meta name="description" content="AI-powered lung disease classification from chest X-rays" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <!-- Phosphor Icons — Bold weight -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tw-config.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <!-- ── Onboarding Modal (first visit) ─────────────────────── -->
+  <div class="onboarding-overlay hidden" id="onboarding-overlay">
+    <div class="onboarding-box">
+      <div class="onboarding-logo">Lung<span>AI</span></div>
+      <div class="onboarding-tagline" data-i18n="onboarding_tagline">نظام تشخيص أمراض الرئة بالذكاء الاصطناعي</div>
+      <div class="onboarding-steps">
+        <div class="ob-step">
+          <div class="ob-icon">🫁</div>
+          <div class="ob-title" data-i18n="onboarding_step1_title">ارفع الأشعة</div>
+          <div class="ob-desc" data-i18n="onboarding_step1_desc">صورة PNG أو JPG لأشعة الصدر</div>
+        </div>
+        <div class="ob-step">
+          <div class="ob-icon">🤖</div>
+          <div class="ob-title" data-i18n="onboarding_step2_title">التحليل الفوري</div>
+          <div class="ob-desc" data-i18n="onboarding_step2_desc">الذكاء الاصطناعي يحلل خلال ثوانٍ</div>
+        </div>
+        <div class="ob-step">
+          <div class="ob-icon">💬</div>
+          <div class="ob-title" data-i18n="onboarding_step3_title">استشارة DataGPT</div>
+          <div class="ob-desc" data-i18n="onboarding_step3_desc">اسأل الدكتور الاصطناعي عن نتيجتك</div>
+        </div>
+      </div>
+      <button class="btn btn-primary onboarding-btn" id="onboarding-close" data-i18n="onboarding_start">ابدأ الآن</button>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="logo-mark">
+        <i class="ph-bold ph-stethoscope"></i>
+      </div>
+      <div>
+        <div class="brand-name">Lung<span style="color:#818cf8">AI</span></div>
+        <div class="brand-sub">Chest X-Ray Classifier</div>
+      </div>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active"><i class="ph-bold ph-scan"></i><span class="nav-text"
+            data-i18n="nav_analyze">تشخيص</span></a></li>
+      <li><a href="dashboard.html"><i class="ph-bold ph-squares-four"></i><span class="nav-text"
+            data-i18n="nav_dashboard">لوحة التحكم</span></a></li>
+      <li><a href="batch.html"><i class="ph-bold ph-stack"></i><span class="nav-text" data-i18n="nav_batch">تحليل
+            دفعات</span></a></li>
+    </ul>
+    <div class="navbar-actions">
+      <div id="navbar-auth-placeholder"></div>
+      <button class="theme-btn" id="theme-toggle" title="تبديل الوضع">
+        <i class="ph-bold ph-sun" id="theme-icon"></i>
+      </button>
+      <button class="lang-btn" onclick="toggleLang()">
+        <i class="ph-bold ph-translate"></i>
+        <span data-i18n="lang_toggle">English</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-container">
+
+    <div class="page-header">
+      <p class="section-label" data-i18n="analyze_section">نظام التشخيص</p>
+      <h1 class="page-title" data-i18n="analyze_title">تشخيص صورة الأشعة</h1>
+      <p class="page-subtitle" data-i18n="analyze_subtitle">ارفع صورة أشعة سينية للحصول على تشخيص فوري مدعوم بالذكاء
+        الاصطناعي</p>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="steps-bar" id="steps-bar">
+      <div class="step active" id="step-1">
+        <div class="step-circle"><i class="ph-bold ph-cloud-arrow-up"></i></div>
+        <div class="step-label" data-i18n="step_upload">رفع الصورة</div>
+      </div>
+      <div class="step-line" id="step-line-1"></div>
+      <div class="step" id="step-2">
+        <div class="step-circle"><i class="ph-bold ph-cpu"></i></div>
+        <div class="step-label" data-i18n="step_analyze">التحليل</div>
+      </div>
+      <div class="step-line" id="step-line-2"></div>
+      <div class="step" id="step-3">
+        <div class="step-circle"><i class="ph-bold ph-file-check"></i></div>
+        <div class="step-label" data-i18n="step_result">النتيجة</div>
+      </div>
+    </div>
+
+    <div id="error-msg" class="alert alert-danger hidden" style="margin-bottom:1rem">
+      <i class="ph-bold ph-warning-circle"></i><span id="error-text"></span>
+    </div>
+
+    <section id="upload-section">
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon-box"><i class="ph-bold ph-cloud-arrow-up"></i></div>
+        <h3 data-i18n="upload_title">ارفع صورة الأشعة</h3>
+        <p data-i18n="upload_sub">اسحب وأفلت أو اضغط للاختيار</p>
+        <span class="upload-filetypes" data-i18n="upload_types">PNG · JPG · JPEG · بدون حد أقصى</span>
+        <input type="file" id="file-input" accept="image/*" style="display:none" />
+      </div>
+
+      <div id="preview-wrap" class="hidden text-center mt-6">
+        <img id="preview-img" alt="preview"
+          style="max-height:260px;border-radius:12px;border:1px solid var(--border)" />
+      </div>
+
+      <div class="text-center mt-6">
+        <button id="analyze-btn" class="btn btn-primary btn-lg" disabled>
+          <i class="ph-bold ph-scan"></i>
+          <span data-i18n="btn_analyze">بدء التشخيص</span>
+        </button>
+      </div>
+
+      <div id="loading" class="loading-overlay hidden">
+        <span class="spinner" style="width:32px;height:32px;border-width:3px"></span>
+        <span data-i18n="analyzing">جاري التحليل…</span>
+      </div>
+
+      <!-- Skeleton loading preview -->
+      <div id="skeleton-wrap" class="skeleton-wrap" style="margin-top:1.5rem">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+          <div class="skeleton-block skeleton-img"></div>
+          <div class="skeleton-block skeleton-img"></div>
+        </div>
+        <div class="skeleton-block skeleton-title"></div>
+        <div class="skeleton-block skeleton-text"></div>
+        <div class="skeleton-block skeleton-text short"></div>
+      </div>
+    </section>
+
+    <section id="results-section" class="hidden">
+      <div class="divider"></div>
+      <h2 style="font-size:17px;font-weight:700;margin-bottom:1.4rem" data-i18n="result_title">نتيجة التشخيص</h2>
+
+      <!-- Top prediction with circular SVG ring -->
+      <div id="top-prediction-card" class="top-prediction success">
+        <div class="conf-ring-wrap">
+          <svg class="conf-ring" viewBox="0 0 100 100">
+            <circle class="ring-bg" cx="50" cy="50" r="40" />
+            <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="40" stroke-dasharray="0 251.2" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-pct" id="ring-pct">0%</div>
+          </div>
+        </div>
+        <div>
+          <div class="label" data-i18n="top_prediction">التشخيص</div>
+          <div class="name" id="top-class-name">—</div>
+          <div class="conf" id="top-conf-val">—</div>
+        </div>
+      </div>
+
+      <div class="results-grid">
+        <div>
+          <div class="xray-frame">
+            <img id="original-img" alt="Original X-Ray" />
+            <span class="frame-label" data-i18n="original_label">الأشعة الأصلية</span>
+          </div>
+        </div>
+        <div>
+          <div class="xray-frame">
+            <img id="gradcam-img" alt="Grad-CAM" />
+            <span class="frame-label" data-i18n="gradcam_label">خريطة Grad-CAM</span>
+          </div>
+          <div class="gradcam-slider-wrap">
+            <span data-i18n="slider_label">الشدة:</span>
+            <input type="range" id="heatmap-slider" min="0" max="1" step="0.05" value="0.7" />
+            <span id="slider-val">70%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision Support Panel -->
+      <div class="card mb-4" id="decision-support-card">
+        <div class="card-title" data-i18n="ds_title">Decision Support</div>
+        <div class="ds-grid">
+          <div class="ds-item">
+            <div class="ds-label" data-i18n="ds_risk">Risk Zone</div>
+            <div class="ds-bar">
+              <div class="ds-bar-seg green"></div>
+              <div class="ds-bar-seg amber"></div>
+              <div class="ds-bar-seg red"></div>
+              <div class="ds-pointer" id="ds-risk-pointer"></div>
+            </div>
+            <div class="ds-value" id="ds-risk-label">—</div>
+          </div>
+
+          <div class="ds-item">
+            <div class="ds-label" data-i18n="ds_uncert">Uncertainty Index</div>
+            <div class="ds-chip" id="ds-uncertainty-chip">—</div>
+            <div class="ds-sub" id="ds-uncertainty-sub">—</div>
+          </div>
+
+          <div class="ds-item">
+            <div class="ds-label" data-i18n="ds_flags">Flags</div>
+            <ul class="ds-flags" id="ds-flags-list">
+              <!-- filled from JS -->
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-4" id="confidence-card">
+        <div class="card-title mb-4" data-i18n="confidence_all">نسبة الثقة لكل فئة</div>
+        <div id="confidence-list" class="confidence-list"></div>
+      </div>
+
+      <div id="low-conf-alert" class="alert alert-warning hidden">
+        <i class="ph-bold ph-warning"></i>
+        <div>
+          <strong data-i18n="low_confidence_title">تحذير: ثقة منخفضة</strong><br />
+          <span data-i18n="low_confidence_msg">الموديل غير متأكد. يُرجى مراجعة الطبيب.</span>
+        </div>
+      </div>
+
+      <div id="nonxray-alert" class="alert alert-info hidden">
+        <i class="ph-bold ph-warning-octagon"></i>
+        <div>
+          <strong data-i18n="nonxray_title">قد لا تكون هذه صورة أشعة صدر</strong><br />
+          <span data-i18n="nonxray_msg">توزيع الثقة بين الفئات متقارب جداً، مما يشير إلى أن الصورة ربما لا تشبه صور أشعة الصدر.</span>
+        </div>
+      </div>
+
+      <div id="unknown-alert" class="alert alert-info hidden">
+        <i class="ph-bold ph-warning"></i>
+        <div>
+          <strong data-i18n="unknown_title">نمط غير معروف ضمن الأمراض المدعومة</strong><br />
+          <span data-i18n="unknown_msg">هذه الصورة تبدو كأشعة صدر، لكن النموذج غير واثق بما يكفي لتصنيفها.</span>
+        </div>
+      </div>
+
+      <div id="review-required-alert" class="alert alert-danger hidden">
+        <i class="ph-bold ph-warning-octagon"></i>
+        <div>
+          <strong data-i18n="review_required_title">مراجعة مطلوبة</strong><br />
+          <span data-i18n="review_required_msg">تعذر تصنيف هذه الصورة بدقة.</span>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="pdf-btn" class="btn btn-outline">
+          <i class="ph-bold ph-file-arrow-down"></i>
+          <span data-i18n="btn_pdf">تحميل تقرير PDF</span>
+        </button>
+        <button id="reset-btn" class="btn btn-ghost">
+          <i class="ph-bold ph-arrow-counter-clockwise"></i>
+          <span data-i18n="btn_reset">فحص جديد</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ── AI Doctor Chat ──────────────────────────────────── -->
+    <section id="chat-section" class="hidden fade-in mt-8">
+      <div class="chat-card">
+        <div class="chat-header">
+          <div class="chat-avatar">
+            <i class="ph-bold ph-stethoscope"></i>
+          </div>
+          <div>
+            <div class="chat-doctor-name">DataGPT</div>
+            <div class="chat-doctor-sub" data-i18n="chat_sub">طبيب أمراض الرئة — متاح للاستشارة</div>
+          </div>
+          <div class="chat-online-dot"></div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div id="chat-typing" class="chat-typing hidden">
+          <span></span><span></span><span></span>
+        </div>
+
+        <div class="chat-quick-prompts" id="chat-quick-prompts">
+          <button class="quick-chip" data-ar="ما أعراض هذه الحالة؟" data-en="What are the symptoms?" data-i18n="chat_chip_symptoms">🩺 الأعراض</button>
+          <button class="quick-chip" data-ar="هل أحتاج إلى طبيب؟" data-en="Do I need to see a doctor?" data-i18n="chat_chip_doctor">👨‍⚕️ هل أحتاج
+            طبيب؟</button>
+          <button class="quick-chip" data-ar="ما التوصيات الطبية؟" data-en="What are the medical recommendations?" data-i18n="chat_chip_recommendations">📋
+            التوصيات</button>
+          <button class="quick-chip" data-ar="ما الأشياء التي يجب تجنبها؟" data-en="What should I avoid?" data-i18n="chat_chip_avoid">⚠️ ماذا
+            أتجنب؟</button>
+        </div>
+
+        <div class="chat-input-wrap">
+          <input id="chat-input" type="text" class="chat-input" data-i18n-placeholder="chat_placeholder"
+            placeholder="اسألني عن نتيجة الفحص…" />
+          <button id="chat-send" class="chat-send-btn">
+            <i class="ph-bold ph-paper-plane-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <p class="disclaimer" data-i18n="disclaimer">هذا النظام للدعم فقط وليس بديلاً عن الطبيب المختص.</p>
+
+  </main>
+
+  <!-- Floating page help button + modal (shared JS uses data-help-page) -->
+  <button class="page-help-fab" type="button" data-help-page="analyze" aria-label="Page help">
+    <span>!</span>
+  </button>
+  <div id="page-help-tip" class="page-help-fab-tip" data-i18n="help_tip">
+    اضغط على علامة التعجب لقراءة شرح الصفحة.
+  </div>
+
+  <div id="page-help-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:460px">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.4px;color:var(--text-secondary)" data-i18n="page_help_label">
+            شرح الصفحة
+          </div>
+          <div id="page-help-title" style="font-size:16px;font-weight:800;color:var(--text-primary);margin-top:4px"></div>
+        </div>
+        <button class="btn btn-ghost" style="padding:6px 10px" onclick="closePageHelp()">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="page-help-body" style="font-size:13px;color:var(--text-secondary);line-height:1.9"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/page-help.js"></script>
+  <script>
+    if (window.LungAI && window.LungAI.requireAuth && window.LungAI.requireAuth()) {
+      window.LungAI.renderNavbarAuth();
+      window.LungAI.logPageAction('view_analyze');
+    }
+  </script>
+  <script src="js/app.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const slider = document.getElementById('heatmap-slider');
+    const sliderVal = document.getElementById('slider-val');
+    if (slider) {
+      slider.addEventListener('input', e => {
+        sliderVal.textContent = Math.round(e.target.value * 100) + '%';
+        const gi = document.getElementById('gradcam-img');
+        if (gi) gi.style.opacity = e.target.value;
+      });
+    }
+  </script>
+</body>
+
+</html>

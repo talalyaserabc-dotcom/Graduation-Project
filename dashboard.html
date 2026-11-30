@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LungAI Dashboard</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tw-config.js"></script>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <div class="logo-mark">
+                <i class="ph-bold ph-stethoscope"></i>
+            </div>
+            <div>
+                <div class="brand-name">Lung<span style="color:#818cf8">AI</span></div>
+                <div class="brand-sub">Chest X-Ray Classifier</div>
+            </div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="ph-bold ph-scan"></i><span class="nav-text"
+                        data-i18n="nav_analyze">تشخيص</span></a></li>
+            <li><a href="dashboard.html" class="active"><i class="ph-bold ph-squares-four"></i><span class="nav-text"
+                        data-i18n="nav_dashboard">لوحة التحكم</span></a></li>
+            <li><a href="batch.html"><i class="ph-bold ph-stack"></i><span class="nav-text" data-i18n="nav_batch">تحليل
+                        دفعات</span></a></li>
+        </ul>
+        <div class="navbar-actions">
+            <div id="navbar-auth-placeholder"></div>
+            <button class="theme-btn" id="theme-toggle" title="تبديل الوضع">
+                <i class="ph-bold ph-sun" id="theme-icon"></i>
+            </button>
+            <button class="lang-btn" onclick="toggleLang()">
+                <i class="ph-bold ph-translate"></i>
+                <span data-i18n="lang_toggle">العربية</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="page-container">
+        <div class="page-header">
+            <p class="section-label" data-i18n="dash_section">الإحصائيات</p>
+            <h1 class="page-title" data-i18n="dash_title">لوحة التحكم</h1>
+            <p class="page-subtitle" data-i18n="dash_subtitle">ملخص جميع الفحوصات المُجراة</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="card stat-card accent">
+                <div class="stat-icon accent"><i data-lucide="activity"></i></div>
+                <div class="card-title" data-i18n="total_scans">إجمالي الفحوصات</div>
+                <div class="card-value" id="stat-total">0</div>
+            </div>
+            <div class="card stat-card success">
+                <div class="stat-icon success"><i data-lucide="check-circle"></i></div>
+                <div class="card-title" data-i18n="normal_count">رئة طبيعية</div>
+                <div class="card-value" id="stat-normal">0</div>
+                <div class="card-sub" id="stat-normal-pct">—</div>
+            </div>
+            <div class="card stat-card warning">
+                <div class="stat-icon warning"><i data-lucide="cloud-fog"></i></div>
+                <div class="card-title" data-i18n="opacity_count">ضبابية الرئة</div>
+                <div class="card-value" id="stat-opacity">0</div>
+                <div class="card-sub" id="stat-opacity-pct">—</div>
+            </div>
+            <div class="card stat-card danger">
+                <div class="stat-icon danger"><i data-lucide="heart-pulse"></i></div>
+                <div class="card-title" data-i18n="pneumonia_count">التهاب رئوي</div>
+                <div class="card-value" id="stat-pneumonia">0</div>
+                <div class="card-sub" id="stat-pneum-pct">—</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="card chart-card">
+                <div class="card-title mb-4" data-i18n="chart_dist">توزيع الأمراض</div>
+                <canvas id="donut-chart" class="chart-canvas"></canvas>
+            </div>
+            <div class="card chart-card">
+                <div class="card-title mb-4" data-i18n="chart_recent">الفحوصات الأخيرة</div>
+                <canvas id="bar-chart" class="chart-canvas"></canvas>
+            </div>
+            <div class="card chart-card">
+                <div class="card-title mb-4" data-i18n="chart_quality">
+                    جودة القرار مقابل الثقة
+                </div>
+                <canvas id="quality-chart" class="chart-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="card mb-6">
+            <div class="card-title mb-4" data-i18n="alerts_title">⚠ تنبيهات — ثقة منخفضة</div>
+            <div id="alerts-list"></div>
+        </div>
+
+        <div class="card">
+            <div class="flex justify-between items-center mb-4">
+                <div class="card-title" data-i18n="recent_title">آخر الفحوصات</div>
+                <button id="clear-btn" class="btn btn-ghost text-sm" style="padding:5px 12px">
+                    <i data-lucide="trash-2"></i>
+                    <span data-i18n="btn_clear">مسح السجل</span>
+                </button>
+            </div>
+
+            <div class="filter-bar">
+                <input id="search-input" type="text" placeholder="بحث عن ملف…"
+                    data-i18n-placeholder="search_placeholder" />
+                <select id="class-filter">
+                    <option value="all" data-i18n="filter_all">كل الفئات</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Lung_Opacity">Lung Opacity</option>
+                    <option value="Viral Pneumonia">Viral Pneumonia</option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="col_file">الملف</th>
+                            <th data-i18n="col_class">التشخيص</th>
+                            <th data-i18n="col_conf">الثقة</th>
+                            <th data-i18n="col_date">التاريخ</th>
+                            <th data-i18n="col_action">الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scans-tbody">
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">
+                                    <i data-lucide="scan-search"></i>
+                                    <p data-i18n="no_scans">لا توجد فحوصات بعد.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="disclaimer" data-i18n="disclaimer">هذا النظام للدعم فقط وليس بديلاً عن الطبيب المختص.</p>
+    </main>
+
+    <!-- Floating page help -->
+    <button class="page-help-fab" type="button" data-help-page="dashboard" aria-label="Page help">
+        <span>!</span>
+    </button>
+    <div id="page-help-tip" class="page-help-fab-tip" data-i18n="help_tip">
+        اضغط على علامة التعجب لقراءة شرح الصفحة.
+    </div>
+
+    <div id="page-help-modal" class="modal-overlay hidden">
+        <div class="modal-box" style="max-width:460px">
+            <div class="modal-header">
+                <div>
+                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.4px;color:var(--text-secondary)" data-i18n="page_help_label">
+                        شرح الصفحة
+                    </div>
+                    <div id="page-help-title" style="font-size:16px;font-weight:800;color:var(--text-primary);margin-top:4px"></div>
+                </div>
+                <button class="btn btn-ghost" style="padding:6px 10px" onclick="closePageHelp()">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="page-help-body" style="font-size:13px;color:var(--text-secondary);line-height:1.9"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Scan Detail Modal ────────────────────────────────────── -->
+    <div id="scan-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;
+                                color:var(--text-secondary);margin-bottom:4px" data-i18n="scan_detail">تفاصيل الفحص
+                    </div>
+                    <div id="modal-filename" style="font-size:15px;font-weight:700;color:var(--text-primary);
+                                                    word-break:break-all;max-width:300px"></div>
+                </div>
+                <button class="btn btn-ghost" style="padding:6px 10px;flex-shrink:0" onclick="closeModal()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Grad-CAM image (if saved) -->
+                <img id="modal-img" alt="Grad-CAM" style="width:100%;max-height:200px;object-fit:contain;border-radius:10px;
+                            margin-bottom:1rem;border:1px solid var(--border);background:#000;display:none" />
+                <div style="display:flex;align-items:center;justify-content:space-between;
+                            padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:1rem">
+                    <div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px"
+                            data-i18n="top_prediction">التشخيص</div>
+                        <div id="modal-badge"></div>
+                    </div>
+                    <div style="text-align:end">
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px" data-i18n="col_conf">
+                            الثقة</div>
+                        <div id="modal-conf" style="font-size:26px;font-weight:800;letter-spacing:-1px"></div>
+                    </div>
+                </div>
+                <div class="confidence-list" id="modal-bars" style="margin-bottom:1rem"></div>
+                <div id="modal-low-warn" class="alert alert-warning hidden" style="margin-top:0;margin-bottom:1rem">
+                    <i data-lucide="triangle-alert"></i>
+                    <span data-i18n="low_confidence_msg">الموديل غير متأكد. يُرجى مراجعة الطبيب.</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary)">
+                    <span data-i18n="col_date">التاريخ:</span>
+                    <span id="modal-date"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Local scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/page-help.js"></script>
+    <script>
+        if (window.LungAI && window.LungAI.requireAuth && window.LungAI.requireAuth()) {
+            window.LungAI.renderNavbarAuth();
+            window.LungAI.logPageAction('view_dashboard');
+        }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="js/dashboard.js"></script>
+    <script>
+        // Theme init
+        (function () { const s = localStorage.getItem('lungai_theme'); if (s === 'light') document.documentElement.classList.add('light'); })();
+        // Theme toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('theme-toggle'), icon = document.getElementById('theme-icon');
+            if (!btn) return;
+            if (document.documentElement.classList.contains('light') && icon) icon.className = 'ph-bold ph-moon';
+            btn.addEventListener('click', () => {
+                const light = document.documentElement.classList.toggle('light');
+                localStorage.setItem('lungai_theme', light ? 'light' : 'dark');
+                if (icon) icon.className = 'ph-bold ' + (light ? 'ph-moon' : 'ph-sun');
+            });
+            // Page transitions
+            document.querySelectorAll('a[href]').forEach(a => {
+                const h = a.getAttribute('href');
+                if (h && !h.startsWith('#') && !h.startsWith('http')) {
+                    a.addEventListener('click', e => { e.preventDefault(); document.body.classList.add('page-exit'); setTimeout(() => location.href = h, 200); });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
